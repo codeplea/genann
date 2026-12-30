@@ -88,6 +88,10 @@ void genann_free(genann *ann);
 /* Runs the feedforward algorithm to calculate the ann's output. */
 double const *genann_run(genann const *ann, double const *inputs);
 
+/* Thread-safe genann_run. Uses scratch (total_neurons long) instead of the
+ * ann's own buffer. Returns a pointer into scratch. */
+double const *genann_run_r(genann const *ann, double const *inputs, double *scratch);
+
 /* Does a single backprop update. */
 void genann_train(genann const *ann, double const *inputs, double const *desired_outputs, double learning_rate);
 

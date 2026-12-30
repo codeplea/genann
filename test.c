@@ -28,6 +28,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 
 
@@ -342,6 +343,39 @@ void copy() {
 }
 
 
+void run_r() {
+    const double first[3] = {.1, -.2, .3};
+    const double second[3] = {-.5, .7, .9};
+
+    int layers;
+    for (layers = 0; layers < 3; ++layers) {
+        genann *ann = genann_init(3, layers, 4, 2);
+        const size_t size = sizeof(double) * ann->total_neurons;
+        double *scratch = malloc(size);
+        double *before = malloc(size);
+
+        genann_run(ann, first);
+        memcpy(before, ann->output, size);
+
+        /* The ann's own buffer must be untouched. */
+        double const *result = genann_run_r(ann, second, scratch);
+        lok(memcmp(before, ann->output, size) == 0);
+        lok(result == scratch + ann->total_neurons - ann->outputs);
+
+        /* Both functions must give identical results. */
+        double const *expected = genann_run(ann, second);
+        int i;
+        for (i = 0; i < ann->outputs; ++i) {
+            lok(result[i] == expected[i]);
+        }
+
+        free(before);
+        free(scratch);
+        genann_free(ann);
+    }
+}
+
+
 void sigmoid() {
     double i = -20;
     const double max = 20;
@@ -372,6 +406,7 @@ int main(int argc, char *argv[])
     lrun("gradient relu", gradient_relu);
     lrun("persist", persist);
     lrun("copy", copy);
+    lrun("run_r", run_r);
     lrun("sigmoid", sigmoid);
 
     lresults();

@@ -129,10 +129,20 @@ Genann provides the `genann_read()` and `genann_write()` functions for loading o
 
 ```C
 double const *genann_run(genann const *ann, double const *inputs);
+double const *genann_run_r(genann const *ann, double const *inputs, double *scratch);
 ```
 
 Call `genann_run()` on a trained ANN to run a feed-forward pass on a given set of inputs. `genann_run()`
 will provide a pointer to the array of predicted outputs (of `ann->outputs` length).
+
+`genann_run()` stores its results inside the ANN, so it must not be called on
+the same ANN from multiple threads at once. To share one ANN between threads,
+use `genann_run_r()` and give each thread its own `scratch` array of
+`ann->total_neurons` doubles. The returned pointer points into `scratch`. Don't
+train or modify the ANN while other threads are running it.
+
+`genann_init()` fills a shared sigmoid lookup table. This is thread-safe in
+practice, as it always writes the same values.
 
 ### Activation Functions
 

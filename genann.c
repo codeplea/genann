@@ -61,6 +61,8 @@ double genann_act_sigmoid(const genann *ann unused, double a) {
     return 1.0 / (1 + exp(-a));
 }
 
+/* Called by every genann_init(). This is thread-safe in practice, since it
+ * always writes the same values, but it only needs to be called by one thread. */
 void genann_init_sigmoid_lookup(const genann *ann) {
         const double f = (sigmoid_dom_max - sigmoid_dom_min) / LOOKUP_SIZE;
         int i;
@@ -211,13 +213,18 @@ void genann_free(genann *ann) {
 
 
 double const *genann_run(genann const *ann, double const *inputs) {
+    return genann_run_r(ann, inputs, ann->output);
+}
+
+
+double const *genann_run_r(genann const *ann, double const *inputs, double *scratch) {
     double const *w = ann->weight;
-    double *o = ann->output + ann->inputs;
-    double const *i = ann->output;
+    double *o = scratch + ann->inputs;
+    double const *i = scratch;
 
     /* Copy the inputs to the scratch area, where we also store each neuron's
      * output, for consistency. This way the first layer isn't a special case. */
-    memcpy(ann->output, inputs, sizeof(double) * ann->inputs);
+    memcpy(scratch, inputs, sizeof(double) * ann->inputs);
 
     int h, j, k;
 
@@ -271,7 +278,7 @@ double const *genann_run(genann const *ann, double const *inputs) {
 
     /* Sanity check that we used all weights and wrote all outputs. */
     assert(w - ann->weight == ann->total_weights);
-    assert(o - ann->output == ann->total_neurons);
+    assert(o - scratch == ann->total_neurons);
 
     return ret;
 }
